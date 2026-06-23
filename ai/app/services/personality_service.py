@@ -3,9 +3,17 @@ import random
 from typing import Any
 
 from app.config import Settings
-
+from app.services.vision_service import analyze_photo_vision
 
 CHARACTERS = ["CHIIKAWA", "HACHIWARE", "USAGI", "MOMONGA", "KURIMANJU"]
+
+CHARACTER_LABELS = {
+    "CHIIKAWA": "치이카와",
+    "HACHIWARE": "하치와레",
+    "USAGI": "우사기",
+    "MOMONGA": "모몽가",
+    "KURIMANJU": "쿠리만쥬",
+}
 
 
 def _seed(*parts: str) -> int:
@@ -14,6 +22,11 @@ def _seed(*parts: str) -> int:
 
 
 def analyze_photo(settings: Settings, image_base64: str, mime_type: str) -> dict[str, Any]:
+    if settings.llm_enabled:
+        vision = analyze_photo_vision(settings, image_base64, mime_type)
+        if vision is not None:
+            return vision
+
     seed = _seed(image_base64[:128], mime_type)
     rng = random.Random(seed)
     metrics = {
@@ -24,11 +37,10 @@ def analyze_photo(settings: Settings, image_base64: str, mime_type: str) -> dict
         "appetite": rng.randint(25, 97),
         "stress_resistance": rng.randint(15, 90),
     }
-    source = "llm" if settings.llm_enabled else "rule"
-    return {**metrics, "source": source}
+    return {**metrics, "source": "rule"}
 
 
-def match_personality(photo_metrics: dict[str, int], quiz_scores: dict[str, int]) -> dict[str, Any]:
+def _match_personality_rule(photo_metrics: dict[str, int], quiz_scores: dict[str, int]) -> dict[str, Any]:
     totals = {c: quiz_scores.get(c, 0) for c in CHARACTERS}
     photo_weight = {
         "CHIIKAWA": photo_metrics.get("cuteness", 0) + photo_metrics.get("stress_resistance", 0),
@@ -58,15 +70,26 @@ def match_personality(photo_metrics: dict[str, int], quiz_scores: dict[str, int]
     }
 
 
-def generate_report(primary: str, similarities: dict[str, int], photo_metrics: dict[str, int]) -> str:
-    display = {
-        "CHIIKAWA": "치이카와",
-        "HACHIWARE": "하치와레",
-        "USAGI": "우사기",
-        "MOMONGA": "모몽가",
-        "KURIMANJU": "쿠리만쥬",
-    }
-    name = display.get(primary, primary)
+def match_personality(
+    settings: Settings,
+    photo_metrics: dict[str, int],
+    quiz_scores: dict[str, int],
+) -> dict[str, Any]:
+    if settings.llm_enabled:
+        from app.services.personality_llm import match_personality_llm
+
+        result = match_personality_llm(settings, photo_metrics, quiz_scores)
+        if result is not None:
+            return result
+    return _match_personality_rule(photo_metrics, quiz_scores)
+
+
+def _generate_report_rule(
+    primary: str,
+    similarities: dict[str, int],
+    photo_metrics: dict[str, int],
+) -> str:
+    name = CHARACTER_LABELS.get(primary, primary)
     top = similarities.get(primary, 0)
     madness = photo_metrics.get("madness", 0)
     return (
@@ -78,7 +101,23 @@ def generate_report(primary: str, similarities: dict[str, int], photo_metrics: d
     )
 
 
-def generate_fortune(primary: str, happiness: dict[str, int]) -> str:
+def generate_report(
+    settings: Settings,
+    primary: str,
+    similarities: dict[str, int],
+    photo_metrics: dict[str, int],
+    quiz_scores: dict[str, int],
+) -> tuple[str, str]:
+    if settings.llm_enabled:
+        from app.services.personality_llm import generate_report_llm
+
+        text = generate_report_llm(settings, primary, similarities, photo_metrics, quiz_scores)
+        if text:
+            return text, "llm"
+    return _generate_report_rule(primary, similarities, photo_metrics), "rule"
+
+
+def _generate_fortune_rule(primary: str, happiness: dict[str, int]) -> str:
     fortunes = [
         "오늘은 편의점에서 디저트를 구매하면 행운이 찾아올 확률이 17% 증가합니다.",
         "점심시간에 친구에게 먼저 인사하면 사회성 지수가 상승합니다.",
@@ -87,3 +126,13 @@ def generate_fortune(primary: str, happiness: dict[str, int]) -> str:
     ]
     idx = _seed(primary, str(happiness.get("happiness", 0))) % len(fortunes)
     return fortunes[idx]
+
+
+def generate_fortune(settings: Settings, primary: str, happiness: dict[str, int]) -> tuple[str, str]:
+    if settings.llm_enabled:
+        from app.services.personality_llm import generate_fortune_llm
+
+        text = generate_fortune_llm(settings, primary, happiness)
+        if text:
+            return text, "llm"
+    return _generate_fortune_rule(primary, happiness), "rule"

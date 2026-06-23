@@ -19,6 +19,26 @@ class Settings(BaseSettings):
         return bool(self.openai_api_key.strip())
 
     @property
+    def effective_vision_model(self) -> str:
+        """Gemini 호환 엔드포인트면 gemini 모델명 자동 사용."""
+        base = self.openai_base_url.lower()
+        if "generativelanguage.googleapis.com" in base or "google" in base:
+            if self.openai_vision_model.startswith("gpt-"):
+                return "gemini-2.5-flash"
+            return self.openai_vision_model or "gemini-2.5-flash"
+        return self.openai_vision_model or self.openai_model
+
+    @property
+    def effective_chat_model(self) -> str:
+        """텍스트 생성용 모델 (Gemini 호환 시 자동 전환)."""
+        base = self.openai_base_url.lower()
+        if "generativelanguage.googleapis.com" in base or "google" in base:
+            if self.openai_model.startswith("gpt-"):
+                return "gemini-2.5-flash"
+            return self.openai_model or "gemini-2.5-flash"
+        return self.openai_model or "gpt-4o-mini"
+
+    @property
     def cors_origins(self) -> list[str]:
         if not self.who_kawa_ai_cors_origins.strip():
             return []

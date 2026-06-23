@@ -37,4 +37,14 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: 22
-          script: powershell -NoProfile -Command "try { (Invoke-WebRequest -UseBasicParsing http://localhost:9080/api/health).StatusCode } catch { exit 1 }"
+          script: |
+            powershell -NoProfile -Command "
+              $port = 9080
+              $envFile = 'e:/workspace/who-kawa/.env'
+              if (Test-Path $envFile) {
+                Get-Content $envFile | ForEach-Object {
+                  if ($_ -match '^\s*APP_PORT=(.+)$') { $port = $matches[1].Trim() }
+                }
+              }
+              try { (Invoke-WebRequest -UseBasicParsing \"http://localhost:$port/api/health\").StatusCode } catch { exit 1 }
+            "

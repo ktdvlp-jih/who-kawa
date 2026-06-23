@@ -8,7 +8,6 @@ router = APIRouter(tags=["health"])
 @router.get("/health")
 async def health() -> dict[str, str]:
     settings = get_settings()
-    return {
-        "status": "ok",
-        "model": settings.openai_model if settings.llm_enabled else "rule-based",
-    }
+    if settings.llm_enabled:
+        return {"status": "ok", "model": settings.effective_chat_model, "llm": "enabled"}
+    return {"status": "ok", "model": "rule-based", "llm": "disabled"}

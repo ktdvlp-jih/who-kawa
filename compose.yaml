@@ -22,6 +22,7 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_VISION_MODEL: ${OPENAI_VISION_MODEL:-gpt-4o-mini}
       WHO_KAWA_AI_LOG_LEVEL: ${WHO_KAWA_AI_LOG_LEVEL:-info}
       TZ: Asia/Seoul
     ports:
