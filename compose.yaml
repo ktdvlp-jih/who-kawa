@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-who_kawa}
+      POSTGRES_USER: ${POSTGRES_USER:-who_kawa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-who_kawa}
+      TZ: Asia/Seoul
+    ports:
+      - "${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - who_kawa_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-who_kawa} -d ${POSTGRES_DB:-who_kawa}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  ai:
+    build: ./ai
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      WHO_KAWA_AI_LOG_LEVEL: ${WHO_KAWA_AI_LOG_LEVEL:-info}
+      TZ: Asia/Seoul
+    ports:
+      - "${AI_PORT:-9800}:8000"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-who_kawa}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-who_kawa}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-who_kawa}
+      WHO_KAWA_AI_SERVICE_URL: http://ai:8000
+      WHO_KAWA_SERVE_FRONTEND: "true"
+      WHO_KAWA_CORS_ORIGINS: ${WHO_KAWA_CORS_ORIGINS:-http://localhost:5173}
+      JWT_SECRET: ${JWT_SECRET:-who-kawa-docker-jwt-secret-change-me}
+      WHO_KAWA_AUTH_SEED_ADMIN: ${WHO_KAWA_AUTH_SEED_ADMIN:-true}
+      TZ: Asia/Seoul
+    ports:
+      - "${APP_PORT:-9080}:8080"
+
+volumes:
+  who_kawa_db:
