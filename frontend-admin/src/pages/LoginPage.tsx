@@ -36,7 +36,7 @@ export function LoginPage() {
         onSubmit={handleSubmit}
         className="w-full max-w-sm rounded-xl bg-white p-8 shadow-lg"
       >
-        <h1 className="text-xl font-semibold text-slate-900">Horizon Admin</h1>
+        <h1 className="text-xl font-semibold text-slate-900">치이카와 인격 분석 연구소 Admin</h1>
         <p className="mt-1 text-sm text-slate-500">관리자 계정으로 로그인</p>
         {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
         <label className="mt-6 block text-sm">

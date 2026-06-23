@@ -35,7 +35,7 @@ export default function LoginPage() {
       <div className="text-center">
         <h1 className="text-2xl font-bold text-slate-900">로그인</h1>
         <p className="mt-2 text-sm text-slate-500">
-          로그인하면 설계 저장·AI 코치·내 설계 목록을 이용할 수 있습니다.
+          로그인하면 분석 결과 저장·리포트 다시 보기를 이용할 수 있습니다.
         </p>
       </div>
 
@@ -43,7 +43,7 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <LogIn className="h-4 w-4 text-sky-600" />
-            Horizon 계정
+            연구소 계정
           </CardTitle>
         </CardHeader>
         <CardContent>

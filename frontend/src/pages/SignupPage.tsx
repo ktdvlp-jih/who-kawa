@@ -39,7 +39,7 @@ export default function SignupPage() {
     <div className="mx-auto flex max-w-md flex-col gap-6 py-8">
       <div className="text-center">
         <h1 className="text-2xl font-bold text-slate-900">회원가입</h1>
-        <p className="mt-2 text-sm text-slate-500">Horizon에서 설계를 저장하고 관리하세요.</p>
+        <p className="mt-2 text-sm text-slate-500">분석 결과를 저장하고 언제든 다시 확인하세요.</p>
       </div>
 
       <Card>
